@@ -43,9 +43,9 @@ function Cameras() {
   const toggle = (id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 3 ? [...c.slice(1), id] : [...c, id]));
   const maxW = 36;
   const rows: { k: string; v: (c: CameraSpec) => number; max: number; fmt: (c: CameraSpec) => string }[] = [
-    { k: t('gear.dr'), v: (c) => c.dr, max: 17, fmt: (c) => `${num(c.dr)} stops` },
+    { k: t('gear.dr'), v: (c) => c.dr, max: 17, fmt: (c) => `${num(c.dr)} ${lang === 'fa' ? 'استاپ' : 'stops'}` },
     { k: t('gear.lowlight'), v: (c) => c.lowLight, max: 5, fmt: (c) => '●'.repeat(c.lowLight) },
-    { k: t('gear.weight'), v: (c) => c.weightKg, max: 4, fmt: (c) => `${num(c.weightKg)} kg` },
+    { k: t('gear.weight'), v: (c) => c.weightKg, max: 4, fmt: (c) => `${num(c.weightKg)} ${lang === 'fa' ? 'کیلوگرم' : 'kg'}` },
     { k: t('gear.price'), v: (c) => c.tier, max: 5, fmt: (c) => '$'.repeat(c.tier) },
   ];
   return (
@@ -320,7 +320,7 @@ function Lights() {
             <div className="h-2 rounded-full mt-1" style={{ background: `linear-gradient(90deg, ${swatch(2000)}, ${swatch(4000)}, ${swatch(6500)}, ${swatch(10000)})` }} />
           </div>
           <Slider label={lang === 'fa' ? 'تراز سفیدی دوربین' : 'Camera white balance'} min={2500} max={10000} step={100} value={camK} onChange={setCamK} format={(v) => `${num(v)}K`} />
-          <Slider label={t('gear.ratio')} min={1} max={16} value={ratio} onChange={setRatio} format={(v) => `${num(v)}:1 · ${num(Math.round(ratioToStops(v) * 10) / 10)} stop`} />
+          <Slider label={t('gear.ratio')} min={1} max={16} value={ratio} onChange={setRatio} format={(v) => `${num(v)}:1 · ${num(Math.round(ratioToStops(v) * 10) / 10)} ${lang === 'fa' ? 'استاپ' : 'stop'}`} />
           <div className="text-xs text-muted">{t('gear.mood')}: {ratio >= 4 ? t('gear.mood.low') : t('gear.mood.high')}</div>
         </Card>
       </div>
