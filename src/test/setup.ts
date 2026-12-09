@@ -25,3 +25,10 @@ if (!('IntersectionObserver' in window)) {
   Object.assign(window, { IntersectionObserver: IO });
   Object.assign(globalThis, { IntersectionObserver: IO });
 }
+
+import 'fake-indexeddb/auto';
+if (!URL.createObjectURL) {
+  let n = 0;
+  URL.createObjectURL = () => `blob:test/${++n}`;
+  URL.revokeObjectURL = () => undefined;
+}

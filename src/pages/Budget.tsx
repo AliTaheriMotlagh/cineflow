@@ -11,6 +11,9 @@ import { REGION_LIST, REGIONS, type RegionId } from '@/domain/regions';
 import { Button, Card, Field, Modal, PageHeader, Stat, download } from '@/components/ui';
 import { BudgetBars, Donut } from '@/components/charts';
 import { RequireProject } from '@/components/RequireProject';
+import { MoneyField, NumberField } from '@/components/form';
+
+const UNIT_FA: Record<Unit, string> = { day: 'روز', week: 'هفته', flat: 'مقطوع', item: 'عدد', 'person-day': 'نفر-روز' };
 
 const UNITS: Unit[] = ['day', 'week', 'flat', 'item', 'person-day'];
 
@@ -19,7 +22,7 @@ function EstimateModal({ project, open, onClose }: { project: Project; open: boo
   const rates = useSettings((s) => s.rates);
   const setBudget = useProjects((s) => s.setBudget);
   const [f, setF] = useState({ format: project.format, shootDays: project.shootDays, crewSize: 'small' as CrewSize, regionId: project.regionId, currency: project.budget.currency });
-  const preview = summarize(estimateBudget({ ...f, rates }));
+  const preview = summarize(estimateBudget({ ...f, rates, lang }));
   return (
     <Modal open={open} onClose={onClose} title={t('budget.estimate')}>
       <p className="text-sm text-muted mb-4">{t('budget.estimateSub')}</p>
@@ -30,7 +33,7 @@ function EstimateModal({ project, open, onClose }: { project: Project; open: boo
           </select>
         </Field>
         <Field label={t('project.shootDays')}>
-          <input type="number" min={1} className="field" value={f.shootDays} onChange={(e) => setF({ ...f, shootDays: Math.max(1, Number(e.target.value)) })} />
+          <NumberField ariaLabel={t('project.shootDays')} value={f.shootDays} min={1} max={300} stepper onChange={(v) => setF({ ...f, shootDays: Math.max(1, v ?? 1) })} />
         </Field>
         <Field label={t('project.crew')}>
           <select className="field" value={f.crewSize} onChange={(e) => setF({ ...f, crewSize: e.target.value as CrewSize })}>
@@ -55,7 +58,7 @@ function EstimateModal({ project, open, onClose }: { project: Project; open: boo
       <p className="text-[11px] text-muted mt-2">{t('common.estimate')}</p>
       <div className="flex justify-end gap-2 mt-4">
         <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-        <Button variant="primary" onClick={() => { setBudget(estimateBudget({ ...f, rates })); onClose(); }}><Wand2 size={16} /> {t('budget.generate')}</Button>
+        <Button variant="primary" onClick={() => { setBudget(estimateBudget({ ...f, rates, lang })); onClose(); }}><Wand2 size={16} /> {t('budget.generate')}</Button>
       </div>
     </Modal>
   );
@@ -97,8 +100,8 @@ function BudgetView({ project }: { project: Project }) {
         <Stat label={t('budget.grand')} value={<span data-testid="grand-total" title={money(s.grandTotal)}>{formatMoneyShort(s.grandTotal, b.currency, lang)}</span>} sub={`${t('budget.subtotal')} ${money(s.subtotal)}`} />
         <Stat label={t('budget.contingency')} value={short(s.contingency)} color="#ef6461" sub={
           <span className="flex items-center gap-1">
-            <input aria-label={`${t('budget.contingency')} %`} type="number" min={0} max={50} className="field field-sm w-16" value={b.contingencyPct} onChange={(e) => setBudget({ ...b, contingencyPct: Number(e.target.value) })} />%
-            · {t('budget.insurance')} <input aria-label={`${t('budget.insurance')} %`} type="number" min={0} max={20} className="field field-sm w-14" value={b.insurancePct} onChange={(e) => setBudget({ ...b, insurancePct: Number(e.target.value) })} />%
+            <NumberField size="sm" className="w-16" ariaLabel={`${t('budget.contingency')} %`} min={0} max={50} value={b.contingencyPct} onChange={(v) => setBudget({ ...b, contingencyPct: v ?? 0 })} />٪
+            · {t('budget.insurance')} <NumberField size="sm" className="w-14" ariaLabel={`${t('budget.insurance')} %`} min={0} max={20} value={b.insurancePct} onChange={(v) => setBudget({ ...b, insurancePct: v ?? 0 })} />٪
           </span>
         } />
         <Stat label={t('budget.spent')} value={short(s.actualTotal)} color="#5fa8d3" sub={s.subtotal ? `${num(Math.round((s.actualTotal / s.subtotal) * 100))}%` : undefined} />
@@ -138,12 +141,12 @@ function BudgetView({ project }: { project: Project }) {
               <h3 className="font-semibold flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: sec.color }} />{sectionLabel(sec.id)}</h3>
               <div className="flex items-center gap-3">
                 <span className="tabular-nums text-sm">{money(s.bySection[sec.id])}</span>
-                <Button size="sm" variant="subtle" onClick={() => addLine({ section: sec.id })} aria-label={`${t('budget.addLine')} ${sec.en}`}><Plus size={14} /></Button>
+                <Button size="sm" variant="subtle" onClick={() => addLine({ section: sec.id, ...(lang === 'fa' ? { category: 'متفرقه', description: 'ردیف جدید' } : {}) })} aria-label={`${t('budget.addLine')} ${sec.en}`}><Plus size={14} /></Button>
               </div>
             </div>
             {lines.length > 0 && (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm min-w-[820px]">
+                <table className="w-full text-sm min-w-[980px]">
                   <thead className="text-xs text-muted">
                     <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-medium">
                       <th>{t('budget.category')}</th><th>{t('budget.description')}</th><th>{t('budget.qty')}</th><th>{t('budget.unit')}</th><th>{t('budget.rate')}</th><th>{t('common.total')}</th><th>{t('budget.actual')}</th><th />
@@ -154,15 +157,15 @@ function BudgetView({ project }: { project: Project }) {
                       <tr key={l.id} className="border-t border-line/60 hover:bg-white/[0.02] [&>td]:px-3 [&>td]:py-1.5">
                         <td><input aria-label={t('budget.category')} className="field field-sm" value={l.category} onChange={(e) => updateLine(l.id, { category: e.target.value })} dir="auto" /></td>
                         <td><input aria-label={t('budget.description')} className="field field-sm" value={l.description} onChange={(e) => updateLine(l.id, { description: e.target.value })} dir="auto" /></td>
-                        <td><input aria-label={t('budget.qty')} type="number" min={0} className="field field-sm w-20" value={l.qty} onChange={(e) => updateLine(l.id, { qty: Number(e.target.value) })} /></td>
+                        <td><NumberField size="sm" className="w-20" ariaLabel={t('budget.qty')} min={0} value={l.qty} onChange={(v) => updateLine(l.id, { qty: v ?? 0 })} /></td>
                         <td>
                           <select aria-label={t('budget.unit')} className="field field-sm w-28" value={l.unit} onChange={(e) => updateLine(l.id, { unit: e.target.value as Unit })}>
-                            {UNITS.map((u) => <option key={u}>{u}</option>)}
+                            {UNITS.map((u) => <option key={u} value={u}>{lang === 'fa' ? UNIT_FA[u] : u}</option>)}
                           </select>
                         </td>
-                        <td><input aria-label={t('budget.rate')} type="number" min={0} className="field field-sm w-32" value={l.rate} onChange={(e) => updateLine(l.id, { rate: Number(e.target.value) })} /></td>
+                        <td><MoneyField size="sm" className="w-44" showWords={false} currency={b.currency} ariaLabel={t('budget.rate')} value={l.rate} onChange={(v) => updateLine(l.id, { rate: v ?? 0 })} /></td>
                         <td className="tabular-nums whitespace-nowrap font-medium">{money(lineTotal(l))}</td>
-                        <td><input aria-label={t('budget.actual')} type="number" min={0} className="field field-sm w-32" value={l.actual ?? ''} placeholder="0" onChange={(e) => updateLine(l.id, { actual: e.target.value === '' ? undefined : Number(e.target.value) })} /></td>
+                        <td><MoneyField size="sm" className="w-44" showWords={false} currency={b.currency} ariaLabel={t('budget.actual')} allowEmpty placeholder="0" value={l.actual} onChange={(v) => updateLine(l.id, { actual: v })} /></td>
                         <td><Button size="sm" variant="danger" aria-label={t('common.delete')} onClick={() => removeLine(l.id)}><Trash2 size={14} /></Button></td>
                       </tr>
                     ))}

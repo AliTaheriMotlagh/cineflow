@@ -34,7 +34,7 @@ export function createProject(input: NewProjectInput): Project {
     createdAt: Date.now(),
     checks: {},
     notes: {},
-    budget: estimateBudget({ format: input.format, shootDays: input.shootDays, crewSize: input.crewSize, regionId: input.regionId, currency: region.currency, rates: useSettings.getState().rates }),
+    budget: estimateBudget({ format: input.format, shootDays: input.shootDays, crewSize: input.crewSize, regionId: input.regionId, currency: region.currency, rates: useSettings.getState().rates, lang: useSettings.getState().lang }),
     script: '',
     schedule: [],
     tasks: [],
@@ -42,11 +42,22 @@ export function createProject(input: NewProjectInput): Project {
     talents: [],
     roles: [],
     auditions: [],
+    ...EMPTY_V2(),
     crew: [],
   };
 }
 
-type Coll = 'tasks' | 'shots' | 'talents' | 'roles' | 'auditions' | 'crew' | 'schedule';
+/** Collections added in schema v2 (studio tools). */
+const EMPTY_V2 = () => ({ storyboard: [], moodboard: [], diagrams: [], clips: [], sequence: [], subtitles: [], locations: [], costumes: [], sets: [], sceneNotes: [] });
+
+/** Upgrades persisted state from older versions without losing data. */
+export function migrateProjects(state: unknown, version: number): { projects: Project[]; activeId: string | null } {
+  const st = (state ?? {}) as { projects?: Partial<Project>[]; activeId?: string | null };
+  const projects = (st.projects ?? []).map((p) => (version < 2 ? ({ ...EMPTY_V2(), ...p } as Project) : (p as Project)));
+  return { projects, activeId: st.activeId ?? projects[0]?.id ?? null };
+}
+
+type Coll = 'tasks' | 'shots' | 'talents' | 'roles' | 'auditions' | 'crew' | 'schedule' | 'storyboard' | 'moodboard' | 'diagrams' | 'clips' | 'subtitles' | 'locations' | 'costumes' | 'sets' | 'sceneNotes';
 type ItemOf<K extends Coll> = Project[K][number];
 
 interface ProjectsState {
@@ -115,18 +126,19 @@ export const useProjects = create<ProjectsState>()(
             const next = { ...p, [coll]: (p[coll] as { id: string }[]).filter((x) => x.id !== id) };
             // Removing a role or performer also removes their auditions
             if (coll === 'roles' || coll === 'talents') next.auditions = next.auditions.filter((a) => a.roleId !== id && a.talentId !== id);
+            if (coll === 'clips') next.sequence = next.sequence.filter((x) => x !== id);
             return next;
           }),
         advanceAudition: (id, to) =>
           upd((p) => ({ ...p, auditions: p.auditions.map((a) => (a.id === id ? { ...a, stage: to ?? nextStage(a.stage) } : a)) })),
         importAll: (data) => {
           if (!Array.isArray(data.projects)) throw new Error('Invalid backup file');
-          set({ projects: data.projects, activeId: data.activeId ?? data.projects[0]?.id ?? null });
+          set(migrateProjects(data, 1));
         },
         clear: () => set({ projects: [], activeId: null }),
       };
     },
-    { name: 'cineflow-projects', version: 1 },
+    { name: 'cineflow-projects', version: 2, migrate: (s, v) => migrateProjects(s, v) as unknown as ProjectsState },
   ),
 );
 

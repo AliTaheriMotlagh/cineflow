@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '@/App';
@@ -13,14 +13,22 @@ export function resetStores() {
   document.documentElement.dir = 'ltr';
 }
 
-export function renderApp(path = '/') {
+/** Renders the real app; waits for the lazily-loaded route to finish loading. */
+export async function renderApp(path = '/') {
   const user = userEvent.setup();
   const utils = render(
     <MemoryRouter initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );
+  await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull(), { timeout: 4000 });
+  await screen.findAllByRole('heading', { level: 1 }, { timeout: 4000 });
   return { user, ...utils };
+}
+
+/** Lazy pages render after navigation; wait for the new route to settle. */
+export async function settle() {
+  await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull(), { timeout: 4000 });
 }
 
 export function seedProject(over: Partial<NewProjectInput> = {}) {

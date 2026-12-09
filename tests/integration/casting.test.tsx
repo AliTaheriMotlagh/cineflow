@@ -10,7 +10,7 @@ describe('Casting', () => {
   it('imports characters, ranks performers and moves them through auditions', async () => {
     seedProject();
     useProjects.getState().patch({ script: SAMPLE_SCRIPT });
-    const { user } = renderApp('/casting');
+    const { user } = await renderApp('/casting');
     await user.click(screen.getByRole('button', { name: /import characters/i }));
     expect(active().roles.map((r) => r.name)).toEqual(expect.arrayContaining(['SARA', 'KIAN']));
 
@@ -31,7 +31,7 @@ describe('Casting', () => {
   it('writes a casting call', async () => {
     seedProject();
     useProjects.getState().addItem('roles', { id: 'r1', name: 'SARA', description: 'Archivist', gender: 'female', ageMin: 28, ageMax: 36, skills: [], languages: [] });
-    const { user } = renderApp('/casting');
+    const { user } = await renderApp('/casting');
     await user.click(screen.getByRole('button', { name: /casting call/i }));
     expect(screen.getByRole('dialog', { name: 'Casting call' })).toHaveTextContent('Role: SARA');
   });

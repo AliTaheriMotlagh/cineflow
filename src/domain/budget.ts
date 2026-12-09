@@ -89,6 +89,26 @@ export function convertBudget(b: Budget, to: CurrencyCode, rates: Rates = DEFAUL
 export type FilmFormat = 'short' | 'feature' | 'documentary' | 'music_video' | 'commercial' | 'series_episode';
 export type CrewSize = 'micro' | 'small' | 'medium' | 'large';
 
+/** Persian names for generated budget lines (category / description). */
+export const BUDGET_FA: Record<string, string> = {
+  'Story & rights': 'داستان و حقوق', 'Screenplay / story rights': 'فیلمنامه / حق داستان', Producers: 'تهیه‌کنندگی', Producer: 'تهیه‌کننده',
+  Director: 'کارگردان', Cast: 'بازیگران', 'Lead cast': 'بازیگران اصلی', 'Supporting cast': 'بازیگران مکمل',
+  'Production staff': 'عوامل تولید', '1st Assistant Director': 'دستیار اول کارگردان', 'Production assistants': 'دستیاران تولید', 'Script supervisor': 'منشی صحنه',
+  Camera: 'دوربین', 'Director of Photography': 'مدیر فیلمبرداری', '1st AC / focus puller': 'دستیار اول فیلمبردار / فوکوس‌کش', 'Camera & lens package': 'پکیج دوربین و لنز',
+  'Lighting & grip': 'نور و گریپ', Gaffer: 'سرپرست نور', 'Key grip': 'سرپرست گریپ', 'Lighting & grip package': 'پکیج نور و گریپ',
+  Sound: 'صدا', 'Production sound mixer': 'صدابردار', 'Boom operator': 'بوم‌من', 'Sound package': 'پکیج صدا',
+  'Art department': 'بخش هنری', 'Production designer': 'طراح صحنه', 'Sets, props & dressing': 'دکور، اشیا و صحنه‌آرایی',
+  'Wardrobe & makeup': 'لباس و گریم', 'Costume designer': 'طراح لباس', 'Hair & makeup artist': 'گریمور', 'Costumes & makeup supplies': 'لوازم لباس و گریم',
+  Locations: 'لوکیشن‌ها', 'Location fees & permits': 'اجاره لوکیشن و مجوزها', 'Location manager': 'مدیر لوکیشن',
+  'Catering & transport': 'پذیرایی و ایاب‌وذهاب', 'Catering (meals per person)': 'پذیرایی (وعده برای هر نفر)', 'Vehicles & fuel': 'خودرو و سوخت',
+  'Data & media': 'داده و رسانه', 'DIT / data wrangling & drives': 'مدیر داده و هاردها',
+  Editorial: 'تدوین', Editor: 'تدوینگر', 'Assistant editor': 'دستیار تدوین', Color: 'رنگ', 'Colorist (grading)': 'کالریست (اصلاح رنگ)',
+  'Sound post': 'صدای پس‌تولید', 'Sound design & mix': 'طراحی صدا و میکس', Music: 'موسیقی', 'Original score / music licensing': 'موسیقی متن / مجوز موسیقی',
+  'VFX & titles': 'جلوه ویژه و عنوان‌بندی', 'VFX, cleanup & titles': 'جلوه ویژه، پاکسازی و عنوان‌بندی', Deliverables: 'تحویلی‌ها', 'Subtitles, DCP & masters': 'زیرنویس، DCP و مستر',
+  'Festivals & marketing': 'جشنواره و بازاریابی', 'Festival submission fees': 'هزینه ثبت جشنواره', 'Poster, trailer & EPK': 'پوستر، تریلر و EPK',
+  'Legal & admin': 'حقوقی و اداری', 'Legal, accounting & clearances': 'حقوقی، حسابداری و مجوزها', Misc: 'متفرقه', 'New item': 'ردیف جدید',
+};
+
 export interface EstimateInput {
   format: FilmFormat;
   shootDays: number;
@@ -98,6 +118,8 @@ export interface EstimateInput {
   castLeads?: number;
   castSupporting?: number;
   rates?: Rates;
+  /** Language for generated line names. */
+  lang?: 'en' | 'fa';
 }
 
 /** Post-production days by format (editing). */
@@ -192,8 +214,8 @@ export function estimateBudget(input: EstimateInput): Budget {
     lines.push({
       id: uid(),
       section: t.s,
-      category: t.c,
-      description: t.d,
+      category: input.lang === 'fa' ? BUDGET_FA[t.c] ?? t.c : t.c,
+      description: input.lang === 'fa' ? BUDGET_FA[t.d] ?? t.d : t.d,
       qty,
       unit: t.unit,
       rate: roundNice(convert(usd * scale * sizeMul, 'USD', input.currency, rates)),

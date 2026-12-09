@@ -62,7 +62,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
           onClick={() => onChange(t.id)}
           className={clsx('relative rounded-lg px-3 py-1.5 text-sm transition whitespace-nowrap', value === t.id ? 'text-ink font-semibold' : 'text-muted hover:text-fg')}
         >
-          {value === t.id && <motion.span layoutId={`tab-${id}`} className="absolute inset-0 rounded-lg bg-gold" transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }} />}
+          {value === t.id && <motion.span layoutId={`tab-${id}`} className="absolute inset-0 rounded-lg bg-gold" transition={{ type: 'spring', bounce: 0.15, duration: 0.3 }} />}
           <span className="relative">{t.label}</span>
         </button>
       ))}
@@ -112,13 +112,13 @@ export function Stat({ label, value, sub, icon, color = '#f5b942' }: { label: st
 
 export function PageHeader({ title, sub, actions, eyebrow }: { title: string; sub?: string; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 mb-6 animate-fade-up">
-      <div className="max-w-2xl">
+    <header className="flex flex-wrap items-end justify-between gap-4 mb-6 animate-fade-up min-w-0">
+      <div className="max-w-2xl min-w-0">
         {eyebrow && <div className="mb-2 text-xs uppercase tracking-[0.2em] text-gold/80">{eyebrow}</div>}
         <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight">{title}</h1>
         {sub && <p className="mt-2 text-muted text-sm md:text-base">{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2 no-print">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 no-print min-w-0 max-w-full">{actions}</div>}
     </header>
   );
 }
@@ -174,7 +174,7 @@ export function Drawer({ open, onClose, title, children, side = 'end', width = '
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-40 no-print">
+        <div className="fixed inset-0 z-40 no-print overflow-hidden">
           <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}

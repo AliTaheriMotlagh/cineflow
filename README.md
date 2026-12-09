@@ -12,6 +12,14 @@ Plan, shoot and finish your film, step by step — in **English or Persian (فا
 | **Academy** | 26 film roles — director, DP, gaffer, editor, colorist, 1st AD, producer… responsibilities, skills, tools, career path and a practice exercise; track what you've learned. |
 | **Tools & Gear** | ~100 tools and gear tiers; filter by stage, free/open-source and **Iran-friendly** (no international payment needed). |
 | **Learn & Festivals** | Books, free courses/channels, Iranian & international festivals, funds, schools, communities, glossary. |
+| **Découpage** | Shot table per scene (size, angle, movement, lens, seconds, dialogue, sound) with scene length, CSV/print, a draggable **blocking diagram** (camera, actors, lights, props, walls) with animated movement playback, a visual shot-size guide and an animated camera-movement library. |
+| **Storyboard** | Sketch pad (pen, marker, eraser, line/box/arrow, colours, undo/redo, thirds grid, photo or location background), uploads, frames from découpage, animatic playback, print. |
+| **Moodboard** | Drag-and-drop references with automatic colour-palette extraction, colour swatches, notes, tags, lightbox. |
+| **Gear Lab** | Visual selection & comparison: cameras (sensor sizes to scale, dynamic range, low light…), lens framing simulator A/B with background blur, microphone polar patterns, light colour temperature × white balance × lighting ratio on a face. Adds rentals to your budget. |
+| **Locations** | OpenStreetMap + satellite map (auto-fallback to Sentinel-2 where Esri is blocked), pins with permit status, photos, sunrise/sunset, linked script locations, sketch storyboard frames on location photos, Street View / Neshan links. |
+| **Editing room** | Import videos (never uploaded), mark in/out, circle takes, build a sequence, play it, export **CMX3600 EDL** for Resolve/Premiere; subtitle editor with live preview, reading-speed warnings and **SRT** import/export (Persian supported). |
+| **Department desks** | A workspace per role — director (scene intentions), cinematographer, editor, costume designer (costume plot by character × scene), production designer (sets, props, palettes), sound, producer, AD, actor. |
+| **Calculators** | Depth of field, data storage, timecode, shutter angle, aspect ratio/letterbox, sunrise/sunset & golden hour for Iranian and world cities. |
 | **AI Studio** | Claude as a producer/film-school mentor in every section (quick actions like "Review my budget", "Suggest a shot list", "Write a casting call"), aware of your project. |
 
 Everything is stored **locally in your browser** — works offline; export/import JSON backups from Settings.
@@ -28,8 +36,19 @@ npm run build && npm run preview   # production build
 
 ## AI setup (optional)
 
-Settings → paste an Anthropic API key (stored only in your browser). Choose Opus 5.5 (best), Sonnet 5.5 or Haiku 5.5 (cheapest).
-If `api.anthropic.com` is unreachable from your network, set **Base URL** to a gateway/proxy you trust.
+Settings → choose a provider:
+- **Anthropic** — paste an API key; choose Opus 5.5 (best), Sonnet 5.5 or Haiku 5.5 (cheapest).
+- **OpenRouter** — paste an OpenRouter key; browse 300+ models (filter to free ones) or use `openrouter/auto`.
+
+Keys are stored only in your browser. If an API is unreachable from your network, set its **Base URL** to a gateway/proxy you trust.
+
+## Exchange rates
+
+Rates are fetched live from **tgju.org** (free market, Rial) on startup (at most every 6 h) or with **Settings → Update now**. Manual edits are respected and stop auto-updates.
+
+## Persian
+
+Every screen, lesson, checklist, role guide, tool description, glossary term and quiz is translated; dates use the Solar Hijri calendar with a Jalali date picker; numbers accept Persian digits and are grouped with separators.
 
 **Token efficiency built in:** quick actions use low effort and capped output; project context is sent as a ~100-token digest instead of raw data; chats keep the last 12 turns; repeated context is prompt-cached; the SDK is lazy-loaded only when AI is used.
 
@@ -46,7 +65,11 @@ npm run test:e2e         # Playwright, desktop + mobile, uses your installed Chr
 
 `PW_CHANNEL=chromium npm run test:e2e` uses Playwright's bundled browser instead (`npx playwright install chromium` first; that download may be geo-blocked).
 
+## Hosting & offline
+
+Deployed on Vercel (`vercel.json` has SPA rewrites and security headers). The app is an installable PWA and works offline after the first visit (AI and map tiles need a connection).
+
 ## Stack
-React 19, TypeScript 7, Vite 8, Tailwind CSS v4, Zustand, Motion, Lucide, `@anthropic-ai/sdk`, Vitest, Testing Library, vitest-cucumber, Playwright. Fonts are self-hosted (Inter, Fraunces, Vazirmatn) so nothing depends on Google Fonts.
+React 19, TypeScript 7, Vite 8, Tailwind CSS v4, Zustand, Motion, Lucide, Leaflet, `@anthropic-ai/sdk`, IndexedDB (media), Vitest, Testing Library, vitest-cucumber, Playwright. Fonts are self-hosted (Inter, Fraunces, Vazirmatn) so nothing depends on Google Fonts.
 
 *Cost figures are planning estimates — always replace them with real quotes.*

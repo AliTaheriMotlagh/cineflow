@@ -14,6 +14,8 @@ import { daysBetween, formatDate, phaseTimeline, toISO } from '@/domain/schedule
 import { REGIONS } from '@/domain/regions';
 import { uid } from '@/domain/id';
 import { Badge, Button, Card, ProgressRing, Stat } from '@/components/ui';
+import { DateField } from '@/components/form';
+import { NAV_ITEMS } from '@/components/nav';
 
 function Hero() {
   const { t, p } = useT();
@@ -57,7 +59,7 @@ function Hero() {
                   <div className="text-xs tabular-nums" style={{ color: ph.color }}>0{i + 1}</div>
                   <div className="mt-1 font-display text-lg font-semibold">{p(ph.title)}</div>
                   <div className="mt-1 text-xs text-muted">{p(ph.tagline)}</div>
-                  <div className="mt-3 text-[11px] text-muted">{ph.steps.length} steps</div>
+                  <div className="mt-3 text-[11px] text-muted">{ph.steps.length} {t('common.steps')}</div>
                 </Card>
               </Link>
             </motion.div>
@@ -147,7 +149,7 @@ function Tasks() {
               {task.done && <Check size={12} />}
             </button>
             <span className={`flex-1 text-sm ${task.done ? 'line-through text-muted' : ''}`} dir="auto">{task.title}</span>
-            <input type="date" aria-label="due" className="field field-sm w-auto text-xs opacity-60 focus:opacity-100" value={task.due ?? ''} onChange={(e) => updateItem('tasks', task.id, { due: e.target.value })} />
+            <DateField ariaLabel={t('f.date')} size="sm" className="w-40" value={task.due ?? ''} onChange={(v) => updateItem('tasks', task.id, { due: v })} />
             <button aria-label={t('common.delete')} onClick={() => removeItem('tasks', task.id)} className="opacity-0 group-hover:opacity-100 text-muted hover:text-ember"><Trash2 size={14} /></button>
           </li>
         ))}
@@ -225,6 +227,20 @@ export function Dashboard() {
         <div className="lg:col-span-2"><Timeline /></div>
         <Tasks />
       </div>
+
+      <section>
+        <h2 className="font-semibold mb-3">{t('home.studio')}</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {NAV_ITEMS.filter((n) => ['/decoupage', '/storyboard', '/moodboard', '/locations', '/gear', '/edit', '/desks', '/calculators', '/casting', '/schedule', '/budget', '/script'].includes(n.to)).map((n) => (
+            <Link key={n.to} to={n.to}>
+              <Card className="p-4 h-full flex flex-col items-center text-center gap-2 hover:bg-white/[0.06] hover:-translate-y-0.5 transition">
+                <span className="grid place-items-center size-10 rounded-xl bg-gold/10 text-gold">{n.icon}</span>
+                <span className="text-sm">{t(n.key)}</span>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

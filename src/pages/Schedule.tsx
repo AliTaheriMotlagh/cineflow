@@ -10,8 +10,9 @@ import { REGIONS } from '@/domain/regions';
 import { formatEighths, parseScreenplay, type Scene } from '@/domain/screenplay';
 import { addDays, autoSchedule, castForDay, dayLoad, formatDate, phaseTimeline, type ShootDay } from '@/domain/schedule';
 import { uid } from '@/domain/id';
-import { Badge, Button, Card, Empty, Field, Modal, PageHeader, Tabs } from '@/components/ui';
+import { Badge, Button, Card, Empty, Modal, PageHeader, Tabs } from '@/components/ui';
 import { RequireProject } from '@/components/RequireProject';
+import { DateField, NumberField } from '@/components/form';
 
 /** Industry stripboard colours: INT day white, EXT day yellow, INT night blue, EXT night green. */
 export function stripColor(s: Scene): string {
@@ -49,7 +50,7 @@ function CallSheet({ project, day, index, scenes, onClose }: { project: Project;
           </div>
         </div>
         <table className="w-full">
-          <thead className="text-xs text-muted text-start"><tr className="[&>th]:text-start [&>th]:py-1"><th>#</th><th>Scene</th><th>D/N</th><th>Cast</th><th>Pages</th></tr></thead>
+          <thead className="text-xs text-muted text-start"><tr className="[&>th]:text-start [&>th]:py-1"><th>#</th><th>{t('cs.scene')}</th><th>{t('cs.dn')}</th><th>{t('cs.cast')}</th><th>{t('cs.pages')}</th></tr></thead>
           <tbody>
             {dayScenes.map((s) => (
               <tr key={s.number} className="border-t border-line [&>td]:py-1.5">
@@ -60,18 +61,18 @@ function CallSheet({ project, day, index, scenes, onClose }: { project: Project;
         </table>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <div className="text-xs uppercase tracking-widest text-muted mb-1">Cast</div>
+            <div className="text-xs uppercase tracking-widest text-muted mb-1">{t('cs.cast')}</div>
             {cast.length ? cast.map((c) => <div key={c}>{c}</div>) : '—'}
           </div>
           <div>
-            <div className="text-xs uppercase tracking-widest text-muted mb-1">Crew</div>
+            <div className="text-xs uppercase tracking-widest text-muted mb-1">{t('cs.crew')}</div>
             {project.crew.length ? project.crew.map((c) => <div key={c.id}>{c.role}: {c.name} {c.phone}</div>) : '—'}
           </div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-widest text-muted mb-1">Notes</div>
+          <div className="text-xs uppercase tracking-widest text-muted mb-1">{t('cs.notes')}</div>
           <p dir="auto">{day.notes || '—'}</p>
-          <p className="mt-2 text-xs text-muted">Safety: nearest hospital, weather, sunrise/sunset, parking & no smoking near equipment.</p>
+          <p className="mt-2 text-xs text-muted">{t('cs.safety')}</p>
         </div>
       </div>
       <div className="flex justify-end gap-2 mt-5 no-print">
@@ -106,8 +107,8 @@ function ShootingSchedule({ project }: { project: Project }) {
   return (
     <div className="space-y-4">
       <Card className="p-4 flex flex-wrap items-end gap-4">
-        <Field label={t('project.start')}><input type="date" className="field" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-        <Field label={t('schedule.pagesPerDay')}><input type="number" min={1} max={15} className="field w-24" value={pages} onChange={(e) => setPages(Math.max(1, Number(e.target.value)))} /></Field>
+        <DateField label={t('project.start')} className="w-56" value={start} onChange={setStart} />
+        <NumberField label={t('schedule.pagesPerDay')} className="w-36" min={1} max={15} stepper value={pages} onChange={(v) => setPages(Math.max(1, v ?? 1))} />
         <Button variant="primary" onClick={() => patch({ schedule: autoSchedule(bd.scenes, { startDate: start, eighthsPerDay: pages * 8, daysOff }) })}><Wand2 size={16} /> {t('schedule.auto')}</Button>
         <Button onClick={() => addItem('schedule', { id: uid('d'), date: project.schedule.length ? addDays(project.schedule.at(-1)!.date, 1) : start, sceneNumbers: [], callTime: '07:00', notes: '' })}><Plus size={16} /> {t('schedule.addDay')}</Button>
         <Button onClick={() => openAI('schedule')}><Sparkles size={16} /> AI</Button>
@@ -134,11 +135,11 @@ function ShootingSchedule({ project }: { project: Project }) {
                 <div className="grid place-items-center size-10 rounded-xl bg-gold/15 text-gold font-bold tabular-nums">{num(i + 1)}</div>
                 <div className="flex-1 min-w-[120px]">
                   <div className="font-semibold text-sm whitespace-nowrap">{formatDate(d.date, lang)}</div>
-                  <div className="text-xs text-muted">{formatEighths(load)} {t('script.pages')} · {castForDay(d, bd.scenes).length} cast</div>
+                  <div className="text-xs text-muted">{formatEighths(load)} {t('script.pages')} · {castForDay(d, bd.scenes).length} {t('schedule.castCount')}</div>
                 </div>
                 <input aria-label={t('schedule.callTime')} type="time" className="field field-sm w-32" value={d.callTime} onChange={(e) => updateItem('schedule', d.id, { callTime: e.target.value })} />
               </div>
-              <input aria-label="date" type="date" className="field field-sm" value={d.date} onChange={(e) => updateItem('schedule', d.id, { date: e.target.value })} />
+              <DateField ariaLabel={t('f.date')} size="sm" value={d.date} onChange={(v) => updateItem('schedule', d.id, { date: v })} />
               <div className="space-y-1">
                 {d.sceneNumbers.map((n) => {
                   const sc = bd.scenes.find((s) => s.number === n);
@@ -147,11 +148,11 @@ function ShootingSchedule({ project }: { project: Project }) {
               </div>
               {unscheduled.length > 0 && (
                 <select aria-label="add scene" className="field field-sm" value="" onChange={(e) => updateItem('schedule', d.id, { sceneNumbers: [...d.sceneNumbers, Number(e.target.value)] })}>
-                  <option value="">+ {t('script.scenes')}</option>
+                  <option value="">+ {t('schedule.addScene')}</option>
                   {unscheduled.map((s) => <option key={s.number} value={s.number}>{s.number}. {s.location}</option>)}
                 </select>
               )}
-              <input aria-label="notes" className="field field-sm" placeholder="Notes / location" value={d.notes} onChange={(e) => updateItem('schedule', d.id, { notes: e.target.value })} dir="auto" />
+              <input aria-label="notes" className="field field-sm" placeholder={t('schedule.notesPh')} value={d.notes} onChange={(e) => updateItem('schedule', d.id, { notes: e.target.value })} dir="auto" />
               <div className="flex justify-between">
                 <Button size="sm" onClick={() => setSheet(i)}><Printer size={14} /> {t('schedule.callSheet')}</Button>
                 <Button size="sm" variant="danger" aria-label={t('common.delete')} onClick={() => removeItem('schedule', d.id)}><Trash2 size={14} /></Button>
@@ -172,8 +173,8 @@ function ProductionTimeline({ project }: { project: Project }) {
   return (
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap gap-4">
-        <Field label={t('project.start')}><input type="date" className="field" value={project.startDate} onChange={(e) => patch({ startDate: e.target.value })} /></Field>
-        <Field label={t('project.shootDays')}><input type="number" min={1} className="field w-28" value={project.shootDays} onChange={(e) => patch({ shootDays: Math.max(1, Number(e.target.value)) })} /></Field>
+        <DateField label={t('project.start')} className="w-56" value={project.startDate} onChange={(v) => patch({ startDate: v })} />
+        <NumberField label={t('project.shootDays')} className="w-36" min={1} max={300} stepper value={project.shootDays} onChange={(v) => patch({ shootDays: Math.max(1, v ?? 1) })} />
       </div>
       <ol className="relative border-s border-line ms-3 space-y-6">
         {spans.map((s, i) => {

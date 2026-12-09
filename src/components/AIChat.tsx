@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { useT } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { useActiveProject } from '@/store/projects';
-import { streamChat, AIError, type ChatTurn } from '@/domain/ai/client';
+import { streamChat, AIError, hasKey, type ChatTurn } from '@/domain/ai/client';
 import { actionsFor, buildSystem, type AISection, type QuickAction } from '@/domain/ai/prompts';
 import { renderMarkdown } from '@/domain/markdown';
 import { Button } from './ui';
@@ -61,7 +61,7 @@ export function AIChat({ section, seed = '', compact }: { section: AISection; se
   }
 
   const runAction = (a: QuickAction) => send(a.prompt(project, seed), a);
-  const noKey = !ai.apiKey.trim();
+  const noKey = !hasKey(ai);
 
   return (
     <div className={clsx('flex flex-col h-full', compact ? 'min-h-0' : 'min-h-[60vh]')}>

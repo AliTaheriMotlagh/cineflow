@@ -1,8 +1,10 @@
 import type { L } from '@/data/types';
 import type { Lang } from '@/store/types';
 import { useSettings } from '@/store/settings';
+import { EXTRA_EN, EXTRA_FA } from './extra';
+import { STUDIO_EN, STUDIO_FA } from './studio';
 
-const en = {
+const enBase = {
   appName: 'CineFlow',
   tagline: 'Your complete filmmaking studio',
   'nav.home': 'Dashboard',
@@ -160,11 +162,11 @@ const en = {
   'resources.title': 'Learn, fund & festivals',
   'resources.glossary': 'Glossary',
   'ai.title': 'AI Studio',
-  'ai.sub': 'A film-school mentor and producer at your side. Uses your own Anthropic API key, sent directly from your browser.',
+  'ai.sub': 'A film-school mentor and producer at your side. Uses your own Anthropic or OpenRouter key, sent directly from your browser.',
   'ai.placeholder': 'Ask anything about your film…',
   'ai.send': 'Send',
   'ai.stop': 'Stop',
-  'ai.noKey': 'Add your Anthropic API key in Settings to enable AI. Everything else works offline.',
+  'ai.noKey': 'Add your Anthropic or OpenRouter API key in Settings to enable AI. Everything else works offline.',
   'ai.goSettings': 'Open settings',
   'ai.quick': 'Quick actions',
   'ai.clear': 'New chat',
@@ -175,7 +177,7 @@ const en = {
   'settings.currency': 'Display currency',
   'settings.rates': 'Exchange rates (units per 1 USD)',
   'settings.ratesHint': 'The Iranian market rate changes daily — update it before converting a budget.',
-  'settings.ai': 'AI (Anthropic Claude)',
+  'settings.ai': 'Artificial intelligence',
   'settings.apiKey': 'API key',
   'settings.apiKeyHint': 'Stored only in this browser. Get one at console.anthropic.com.',
   'settings.baseURL': 'Base URL (optional proxy)',
@@ -188,9 +190,11 @@ const en = {
   'settings.resetConfirm': 'Delete all projects and settings? This cannot be undone.',
 };
 
+type BaseKey = keyof typeof enBase;
+const en = { ...enBase, ...EXTRA_EN, ...STUDIO_EN };
 export type Key = keyof typeof en;
 
-const fa: Record<Key, string> = {
+const faBase: Record<BaseKey, string> = {
   appName: 'سینه‌فلو',
   tagline: 'استودیوی کامل فیلمسازی شما',
   'nav.home': 'داشبورد',
@@ -348,11 +352,11 @@ const fa: Record<Key, string> = {
   'resources.title': 'آموزش، حمایت مالی و جشنواره‌ها',
   'resources.glossary': 'واژه‌نامه',
   'ai.title': 'استودیو هوش مصنوعی',
-  'ai.sub': 'یک استاد فیلمسازی و تهیه‌کننده در کنار شما. با کلید API خودتان، مستقیم از مرورگر.',
+  'ai.sub': 'یک استاد فیلمسازی و تهیه‌کننده در کنار شما. با کلید آنتروپیک یا اوپن‌روتر خودتان، مستقیم از مرورگر.',
   'ai.placeholder': 'هر سؤالی درباره فیلمتان بپرسید…',
   'ai.send': 'ارسال',
   'ai.stop': 'توقف',
-  'ai.noKey': 'برای فعال شدن هوش مصنوعی، کلید API آنتروپیک را در تنظیمات وارد کنید. بقیه امکانات آفلاین کار می‌کنند.',
+  'ai.noKey': 'برای فعال شدن هوش مصنوعی، کلید API آنتروپیک یا اوپن‌روتر را در تنظیمات وارد کنید. بقیه امکانات آفلاین کار می‌کنند.',
   'ai.goSettings': 'رفتن به تنظیمات',
   'ai.quick': 'اقدامات سریع',
   'ai.clear': 'گفتگوی جدید',
@@ -363,7 +367,7 @@ const fa: Record<Key, string> = {
   'settings.currency': 'ارز نمایش',
   'settings.rates': 'نرخ ارز (واحد به ازای ۱ دلار)',
   'settings.ratesHint': 'نرخ بازار آزاد روزانه تغییر می‌کند — قبل از تبدیل بودجه آن را به‌روز کنید.',
-  'settings.ai': 'هوش مصنوعی (Claude)',
+  'settings.ai': 'هوش مصنوعی',
   'settings.apiKey': 'کلید API',
   'settings.apiKeyHint': 'فقط در همین مرورگر ذخیره می‌شود. از console.anthropic.com دریافت کنید.',
   'settings.baseURL': 'آدرس پایه (پراکسی اختیاری)',
@@ -375,6 +379,8 @@ const fa: Record<Key, string> = {
   'settings.reset': 'حذف همه داده‌ها',
   'settings.resetConfirm': 'همه پروژه‌ها و تنظیمات حذف شوند؟ این کار بازگشت‌پذیر نیست.',
 };
+
+const fa: Record<Key, string> = { ...faBase, ...EXTRA_FA, ...STUDIO_FA };
 
 export const DICT: Record<Lang, Record<Key, string>> = { en, fa };
 

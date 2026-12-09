@@ -34,9 +34,9 @@ function fake(reply: string) {
 }
 
 describe('AI assistant', () => {
-  it('explains how to enable AI when no key is set', () => {
-    renderApp('/ai');
-    expect(screen.getByText(/add your anthropic api key/i)).toBeInTheDocument();
+  it('explains how to enable AI when no key is set', async () => {
+    await renderApp('/ai');
+    expect(screen.getByText(/add your anthropic or openrouter api key/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 
@@ -44,7 +44,7 @@ describe('AI assistant', () => {
     seedProject({ regionId: 'iran' });
     useSettings.getState().setAI({ apiKey: 'sk-test' });
     const sent = fake('## Plan\n- **Lock** the script\n<script>x</script>');
-    const { user } = renderApp('/ai');
+    const { user } = await renderApp('/ai');
     await user.click(screen.getByRole('button', { name: /what should i do next/i }));
     expect(await screen.findByRole('heading', { name: 'Plan' })).toBeInTheDocument();
     expect(screen.getByText('Lock').tagName).toBe('STRONG');
@@ -56,7 +56,7 @@ describe('AI assistant', () => {
 
   it('opens the contextual assistant drawer from a page', async () => {
     seedProject();
-    const { user } = renderApp('/budget');
+    const { user } = await renderApp('/budget');
     await user.click(screen.getByRole('button', { name: /^ai assistant$/i }));
     expect(screen.getByRole('button', { name: /review my budget/i })).toBeInTheDocument();
   });

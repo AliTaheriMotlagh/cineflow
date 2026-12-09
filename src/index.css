@@ -33,6 +33,9 @@
 }
 
 :root { color-scheme: dark; }
+/* Keep anchored/scrolled-to content clear of the sticky mobile header */
+html { scroll-padding-top: 76px; }
+@media (min-width: 1024px) { html { scroll-padding-top: 16px; } }
 html[dir='rtl'] { --font-sans: 'Vazirmatn', 'Inter Variable', ui-sans-serif, system-ui, sans-serif; --font-display: 'Vazirmatn', 'Fraunces Variable', serif; }
 
 body {
@@ -102,3 +105,12 @@ body::after {
   .print-area { color: #000 !important; }
   .print-area * { color: #000 !important; border-color: #999 !important; background: transparent !important; }
 }
+
+/* Leaflet tiles are absolutely positioned 256px images; Tailwind's base `img { max-width: 100% }` collapses them to 0px. */
+.leaflet-container img.leaflet-tile,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container .leaflet-marker-pane img {
+  max-width: none !important;
+  max-height: none !important;
+}
+.leaflet-container { font-family: inherit; background: #0f1118; }

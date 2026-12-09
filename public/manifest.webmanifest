@@ -1,0 +1,13 @@
+{
+  "name": "CineFlow — Filmmaking Studio",
+  "short_name": "CineFlow",
+  "description": "Plan, shoot and finish your film: pipeline, budget, schedule, découpage, storyboard, locations, editing, academy and AI.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "lang": "fa",
+  "dir": "auto",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

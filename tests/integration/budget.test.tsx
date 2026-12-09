@@ -6,16 +6,16 @@ import { summarize } from '@/domain/budget';
 beforeEach(resetStores);
 
 describe('Budget planner', () => {
-  it('shows the generated budget total', () => {
+  it('shows the generated budget total', async () => {
     seedProject();
-    renderApp('/budget');
+    await renderApp('/budget');
     const total = summarize(active().budget).grandTotal;
     expect(screen.getByTestId('grand-total')).toHaveTextContent(`$${Math.round(total).toLocaleString('en-US')}`);
   });
 
   it('adds a line, edits it and the totals update', async () => {
     seedProject();
-    const { user } = renderApp('/budget');
+    const { user } = await renderApp('/budget');
     const before = summarize(active().budget).subtotal;
     await user.click(screen.getByRole('button', { name: /add line marketing/i }));
     const line = active().budget.lines.at(-1)!;
@@ -31,7 +31,7 @@ describe('Budget planner', () => {
 
   it('re-estimates for another country and currency', async () => {
     seedProject();
-    const { user } = renderApp('/budget');
+    const { user } = await renderApp('/budget');
     await user.click(screen.getByRole('button', { name: /estimate budget/i }));
     const dialog = screen.getByRole('dialog', { name: 'Estimate budget' });
     await user.selectOptions(within(dialog).getByLabelText('Country / region'), 'iran');
@@ -42,7 +42,7 @@ describe('Budget planner', () => {
 
   it('converts the whole budget to another currency', async () => {
     seedProject();
-    const { user } = renderApp('/budget');
+    const { user } = await renderApp('/budget');
     const usd = summarize(active().budget).subtotal;
     await user.selectOptions(screen.getByLabelText('Convert currency'), 'EUR');
     expect(active().budget.currency).toBe('EUR');

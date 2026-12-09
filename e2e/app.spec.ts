@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS = process.env.SHOTS_DIR;
 const snap = async (page: Page, name: string) => {
+  // Guard: no page may be wider than the device (mobile browsers would zoom the whole UI out)
+  const vw = page.viewportSize()!.width;
+  const widths = await page.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth]);
+  expect(widths, `${name} overflows the viewport`).toEqual([vw, vw]);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png`, fullPage: false });
 };
 
@@ -9,7 +13,9 @@ async function createProject(page: Page, title = 'The Last Reel') {
   await page.goto('/');
   await page.getByRole('button', { name: /start a project/i }).first().click();
   await page.getByLabel('Film title').fill(title);
-  await page.getByLabel('Country / region').selectOption('iran');
+  await page.getByRole('button', { name: /next/i }).click();
+  await page.getByRole('button', { name: /next/i }).click();
+  await page.getByRole('radio', { name: /iran/i }).click();
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -73,4 +79,63 @@ test('academy and tools are browsable without a project', async ({ page }) => {
   await page.getByRole('switch', { name: /iran-friendly only/i }).click();
   await expect(page.getByText('Kdenlive')).toBeVisible();
   await snap(page, 'tools');
+});
+
+test('Persian studios: découpage, storyboard, gear lab, locations, desks', async ({ page }) => {
+  test.setTimeout(90_000);
+  await createProject(page);
+  await page.getByRole('button', { name: /toggle language/i }).first().click();
+  await page.goto('/script');
+  await page.getByRole('button', { name: 'بارگذاری نمونه' }).click();
+
+  await page.goto('/decoupage');
+  await page.getByRole('button', { name: 'افزودن نما' }).click();
+  await page.getByRole('button', { name: 'افزودن نما' }).click();
+  await snap(page, 'fa-decoupage');
+  await page.getByRole('tab', { name: 'نقشه میزانسن' }).click();
+  await page.getByRole('button', { name: 'دوربین' }).first().click();
+  await page.getByRole('button', { name: 'بازیگر' }).first().click();
+  await snap(page, 'fa-blocking');
+  await page.getByRole('tab', { name: 'کتابخانه حرکت دوربین' }).click();
+  await snap(page, 'fa-moves');
+
+  await page.goto('/storyboard');
+  await page.getByRole('button', { name: 'ساخت فریم از دکوپاژ' }).click();
+  await expect(page.getByTestId('frames')).toBeVisible();
+  await page.getByRole('button', { name: 'طراحی' }).first().click({ force: true });
+  const canvas = page.getByLabel('طراحی فریم').first();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 50, box.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 250, box.y + 160, { steps: 8 });
+  await page.mouse.up();
+  await snap(page, 'fa-sketch');
+  await page.getByRole('button', { name: 'ذخیره فریم' }).click();
+  await expect(page.locator('[data-testid="frames"] img').first()).toBeVisible();
+  await snap(page, 'fa-storyboard');
+
+  await page.goto('/gear');
+  await snap(page, 'fa-gear-cameras');
+  await page.getByRole('tab', { name: 'لنز و قاب' }).click();
+  await snap(page, 'fa-gear-lens');
+  await page.getByRole('tab', { name: 'نور و رنگ' }).click();
+  await snap(page, 'fa-gear-light');
+  await page.getByRole('tab', { name: 'میکروفن‌ها' }).click();
+  await snap(page, 'fa-gear-mics');
+
+  await page.goto('/locations');
+  await page.getByRole('button', { name: 'افزودن لوکیشن' }).click();
+  await expect(page.getByTestId('map')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await snap(page, 'fa-locations');
+
+  await page.goto('/desks/costume');
+  await expect(page.getByRole('heading', { level: 1, name: 'طراح لباس' })).toBeVisible();
+  await snap(page, 'fa-desk-costume');
+  await page.goto('/calculators');
+  await snap(page, 'fa-calculators');
+  await page.goto('/settings');
+  await snap(page, 'fa-settings');
+  await page.goto('/');
+  await snap(page, 'fa-dashboard');
 });

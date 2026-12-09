@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
-import { AIError, setClientFactory, streamChat, trimHistory, type AISettings } from './client';
+import { AIError, DEFAULT_AI, parseSSE, setClientFactory, setFetcher, streamChat, trimHistory, fetchOpenRouterModels, type AISettings } from './client';
 
-const settings: AISettings = { apiKey: 'sk-test', baseURL: '', model: 'claude-opus-5-5', fallback: true };
+const settings: AISettings = { ...DEFAULT_AI, apiKey: 'sk-test' };
 
 function fakeClient(chunks: string[], stop = 'end_turn') {
   const calls: unknown[] = [];
@@ -26,7 +26,10 @@ function fakeClient(chunks: string[], stop = 'end_turn') {
   return { client: client as unknown as Anthropic, calls };
 }
 
-afterEach(() => setClientFactory(null));
+afterEach(() => {
+  setClientFactory(null);
+  setFetcher(null);
+});
 
 describe('trimHistory', () => {
   it('keeps the last N turns and starts with a user turn', () => {
@@ -74,5 +77,63 @@ describe('streamChat', () => {
     const err = await streamChat({ settings, system: '', messages: [{ role: 'user', content: 'x' }] }).catch((e) => e);
     expect(err).toBeInstanceOf(AIError);
     expect(err.kind).toBe('refusal');
+  });
+});
+
+function sseResponse(chunks: string[], status = 200) {
+  const enc = new TextEncoder();
+  const body = new ReadableStream({
+    start(c) {
+      chunks.forEach((x) => c.enqueue(enc.encode(x)));
+      c.close();
+    },
+  });
+  return new Response(body, { status });
+}
+
+describe('OpenRouter provider', () => {
+  const or: AISettings = { ...DEFAULT_AI, provider: 'openrouter', openrouterKey: 'or-key', openrouterModel: 'meta-llama/llama-3.3-70b-instruct:free' };
+
+  it('parses SSE lines and keeps partial ones for the next chunk', () => {
+    expect(parseSSE('data: {"a":1}\n: comment\ndata: [DONE]\ndata: {"b"')).toEqual({ events: ['{"a":1}', '[DONE]'], rest: 'data: {"b"' });
+  });
+
+  it('streams deltas split across network chunks and reports usage', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    setFetcher((async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return sseResponse([
+        ': OPENROUTER PROCESSING\n\n',
+        'data: {"choices":[{"delta":{"content":"سلام"}}]}\n\ndata: {"choices":[{"delta":{"con',
+        'tent":" دنیا"},"finish_reason":"stop"}]}\n\n',
+        'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":5}}\n\ndata: [DONE]\n\n',
+      ]);
+    }) as unknown as typeof fetch);
+    const res = await streamChat({ settings: or, system: 'SYS', messages: [{ role: 'user', content: 'hi' }], maxTokens: 300 });
+    expect(res.text).toBe('سلام دنیا');
+    expect(res.usage).toEqual({ input: 12, output: 5, cacheRead: 0 });
+    expect(res.stopReason).toBe('stop');
+    expect(calls[0].url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    const body = JSON.parse(calls[0].init.body as string);
+    expect(body).toMatchObject({ model: or.openrouterModel, stream: true, max_tokens: 300 });
+    expect(body.messages[0]).toEqual({ role: 'system', content: 'SYS' });
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer or-key');
+  });
+
+  it('maps HTTP errors', async () => {
+    setFetcher((async () => new Response(JSON.stringify({ error: { message: 'No auth' } }), { status: 401 })) as unknown as typeof fetch);
+    await expect(streamChat({ settings: or, system: '', messages: [{ role: 'user', content: 'x' }] })).rejects.toMatchObject({ kind: 'auth', message: 'No auth' });
+  });
+
+  it('requires the OpenRouter key when that provider is selected', async () => {
+    await expect(streamChat({ settings: { ...or, openrouterKey: '' }, system: '', messages: [] })).rejects.toMatchObject({ kind: 'no-key' });
+  });
+
+  it('lists models with free ones first', async () => {
+    setFetcher((async () =>
+      new Response(JSON.stringify({ data: [{ id: 'a/paid', name: 'Paid', pricing: { prompt: '0.001', completion: '0.002' } }, { id: 'b/x:free', name: 'Free X', pricing: { prompt: '0', completion: '0' } }] }))) as unknown as typeof fetch);
+    const models = await fetchOpenRouterModels();
+    expect(models.map((m) => m.id)).toEqual(['b/x:free', 'a/paid']);
+    expect(models[0].free).toBe(true);
   });
 });

@@ -7,7 +7,7 @@ import { useT } from '@/i18n';
 import { PIPELINE, findStep } from '@/data/pipeline';
 import { ROLE_BY_ID } from '@/data/roles';
 import { TOOL_BY_ID } from '@/data/tools';
-import { PHASE_QUIZZES } from '@/data/resources';
+import { quizFor, stepText, toolDesc, pricingLabel } from '@/data/localize';
 import type { Phase, Step } from '@/data/types';
 import { useActiveProject, useProjects } from '@/store/projects';
 import { useSettings } from '@/store/settings';
@@ -17,8 +17,8 @@ import { Badge, Bar, Button, Drawer, Modal, PageHeader, ProgressRing, Tabs } fro
 import { Icon } from '@/components/icons';
 
 function Quiz({ phase, onClose }: { phase: Phase; onClose: () => void }) {
-  const { t, p } = useT();
-  const qs = PHASE_QUIZZES[phase.id];
+  const { t, p, lang } = useT();
+  const qs = quizFor(phase.id, lang);
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
   const [done, setDone] = useState(false);
   const setQuizScore = useSettings((s) => s.setQuizScore);
@@ -51,7 +51,7 @@ function Quiz({ phase, onClose }: { phase: Phase; onClose: () => void }) {
           </div>
         ) : (
           <Button variant="primary" className="w-full" disabled={answers.filter((a) => a !== undefined).length < qs.length} onClick={() => { setDone(true); setQuizScore(phase.id, result.pct); }}>
-            <Check size={16} /> Submit
+            <Check size={16} /> {t('common.submit')}
           </Button>
         )}
       </div>
@@ -60,7 +60,8 @@ function Quiz({ phase, onClose }: { phase: Phase; onClose: () => void }) {
 }
 
 export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
-  const { t, p } = useT();
+  const { t, p, lang } = useT();
+  const txt = stepText(step, lang);
   const project = useActiveProject();
   const { toggleCheck, setNote } = useProjects();
   const openAI = useUI((s) => s.openAI);
@@ -71,7 +72,7 @@ export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
   return (
     <div className="p-5 space-y-5">
       <div>
-        <div className="flex items-center gap-2 text-xs" style={{ color: phase.color }}>{p(phase.title)} <Badge color={phase.color}><Clock size={10} /> {step.duration}</Badge></div>
+        <div className="flex items-center gap-2 text-xs" style={{ color: phase.color }}>{p(phase.title)} <Badge color={phase.color}><Clock size={10} /> {txt.duration}</Badge></div>
         <h2 className="font-display text-3xl font-semibold mt-2">{p(step.title)}</h2>
         <p className="mt-2 text-muted">{p(step.summary)}</p>
         {project && <Bar value={prog} color={phase.color} className="mt-4" />}
@@ -93,12 +94,12 @@ export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
         <div className="space-y-5 animate-fade-up">
           <section>
             <h3 className="text-xs uppercase tracking-widest text-muted mb-1.5">{t('pipeline.why')}</h3>
-            <p className="text-sm leading-relaxed">{step.why}</p>
+            <p className="text-sm leading-relaxed">{txt.why}</p>
           </section>
           <section>
             <h3 className="text-xs uppercase tracking-widest text-muted mb-2">{t('pipeline.how')}</h3>
             <ol className="space-y-2">
-              {step.how.map((h, i) => (
+              {txt.how.map((h, i) => (
                 <li key={i} className="flex gap-3 text-sm">
                   <span className="grid place-items-center shrink-0 size-6 rounded-full text-[11px] font-semibold text-ink" style={{ background: phase.color }}>{i + 1}</span>
                   <span className="pt-0.5 leading-relaxed">{h}</span>
@@ -108,17 +109,17 @@ export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
           </section>
           <section className="rounded-xl bg-white/[0.03] border border-line p-4">
             <h3 className="text-xs uppercase tracking-widest text-gold mb-2">{t('pipeline.tips')}</h3>
-            <ul className="space-y-1.5 text-sm">{step.tips.map((tip, i) => <li key={i}>💡 {tip}</li>)}</ul>
+            <ul className="space-y-1.5 text-sm">{txt.tips.map((tip, i) => <li key={i}>💡 {tip}</li>)}</ul>
           </section>
-          {step.iran && (
+          {txt.iran && (
             <section className="rounded-xl border border-mint/30 bg-mint/5 p-4">
               <h3 className="text-xs uppercase tracking-widest text-mint mb-1.5">🇮🇷 {t('pipeline.iran')}</h3>
-              <p className="text-sm leading-relaxed">{step.iran}</p>
+              <p className="text-sm leading-relaxed">{txt.iran}</p>
             </section>
           )}
           <section className="flex flex-wrap gap-2 items-center">
             <span className="text-xs text-muted">{t('pipeline.deliverables')}:</span>
-            {step.deliverables.map((d) => <Badge key={d} color="#5fa8d3"><Flag size={10} /> {d}</Badge>)}
+            {txt.deliverables.map((d) => <Badge key={d} color="#5fa8d3"><Flag size={10} /> {d}</Badge>)}
           </section>
         </div>
       )}
@@ -174,10 +175,10 @@ export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                         {tool.name}
-                        <Badge color={tool.pricing === 'paid' ? '#9a9aab' : '#4fd1a5'}>{tool.pricing}</Badge>
+                        <Badge color={tool.pricing === 'paid' ? '#9a9aab' : '#4fd1a5'}>{pricingLabel(tool.pricing, lang)}</Badge>
                         {tool.iranFriendly && <Badge color="#4fd1a5">🇮🇷 {t('tools.iranFriendly')}</Badge>}
                       </div>
-                      <div className="text-xs text-muted mt-0.5">{tool.desc}</div>
+                      <div className="text-xs text-muted mt-0.5">{toolDesc(tool, lang)}</div>
                     </div>
                     <ExternalLink size={14} className="text-muted mt-1" />
                   </a>
@@ -192,7 +193,7 @@ export function StepDetail({ phase, step }: { phase: Phase; step: Step }) {
 }
 
 export function Pipeline() {
-  const { t, p } = useT();
+  const { t, p, lang } = useT();
   const { stepId } = useParams();
   const nav = useNavigate();
   const loc = useLocation();
@@ -207,7 +208,7 @@ export function Pipeline() {
 
   return (
     <div>
-      <PageHeader eyebrow="Development → Distribution" title={t('pipeline.title')} sub={t('pipeline.sub')} />
+      <PageHeader eyebrow={`${p(PIPELINE[0].title)} → ${p(PIPELINE[4].title)}`} title={t('pipeline.title')} sub={t('pipeline.sub')} />
       <div className="space-y-10">
         {PIPELINE.map((ph, pi) => {
           const prog = project ? phaseProgress(ph, project.checks) : 0;
@@ -243,7 +244,7 @@ export function Pipeline() {
                           <div className="font-semibold">{p(s.title)}</div>
                           <div className="text-xs text-muted mt-1 line-clamp-2">{p(s.summary)}</div>
                           <div className="mt-3 flex items-center gap-2 text-[11px] text-muted">
-                            <Clock size={11} /> {s.duration}
+                            <Clock size={11} /> {stepText(s, lang).duration}
                             {s.iran && <span title="Iran notes">🇮🇷</span>}
                             {project && <Bar value={sp} color={ph.color} className="flex-1 ms-2" />}
                           </div>

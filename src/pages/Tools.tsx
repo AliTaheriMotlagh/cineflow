@@ -5,13 +5,14 @@ import { useT } from '@/i18n';
 import { TOOLS, TOOL_CATEGORIES } from '@/data/tools';
 import type { ToolCategory } from '@/data/types';
 import { useUI } from '@/store/ui';
+import { pricingLabel, toolDesc, toolPlatforms } from '@/data/localize';
 import { Badge, Button, Card, PageHeader, Toggle } from '@/components/ui';
 import { Icon } from '@/components/icons';
 
 const PRICE_COLOR = { free: '#4fd1a5', 'open-source': '#4fd1a5', freemium: '#5fa8d3', paid: '#9a9aab' } as const;
 
 export function ToolsPage() {
-  const { t, p } = useT();
+  const { t, p, lang, num } = useT();
   const openAI = useUI((s) => s.openAI);
   const [cat, setCat] = useState<ToolCategory | 'all'>('all');
   const [q, setQ] = useState('');
@@ -22,7 +23,7 @@ export function ToolsPage() {
       (cat === 'all' || x.category === cat) &&
       (!iran || x.iranFriendly) &&
       (!free || x.pricing === 'free' || x.pricing === 'open-source') &&
-      `${x.name} ${x.desc}`.toLowerCase().includes(q.toLowerCase()),
+      `${x.name} ${x.desc} ${toolDesc(x, lang)}`.toLowerCase().includes(q.toLowerCase()),
   );
   return (
     <div>
@@ -34,7 +35,7 @@ export function ToolsPage() {
         </div>
         <Toggle checked={iran} onChange={setIran} label={`🇮🇷 ${t('tools.iranOnly')}`} />
         <Toggle checked={free} onChange={setFree} label={t('tools.freeOnly')} />
-        <span className="text-xs text-muted ms-auto" data-testid="tool-count">{list.length}</span>
+        <span className="text-xs text-muted ms-auto" data-testid="tool-count" data-count={list.length}>{num(list.length)} {t('common.results')}</span>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
         <button onClick={() => setCat('all')} className={clsx('shrink-0 rounded-full px-3 py-1.5 text-xs border', cat === 'all' ? 'border-gold bg-gold/15 text-gold' : 'border-line text-muted')}>{t('common.all')}</button>
@@ -54,14 +55,14 @@ export function ToolsPage() {
                   <span className="grid place-items-center size-10 rounded-xl bg-white/[0.06] text-gold shrink-0"><Icon name={c.icon} size={18} /></span>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold flex items-center gap-2">{x.name} <ExternalLink size={12} className="text-muted opacity-0 group-hover:opacity-100" /></div>
-                    <div className="text-[11px] text-muted">{x.platforms}</div>
+                    <div className="text-[11px] text-muted">{toolPlatforms(x, lang)}</div>
                   </div>
                 </div>
-                <p className="text-sm text-fg/75 mt-3">{x.desc}</p>
+                <p className="text-sm text-fg/75 mt-3">{toolDesc(x, lang)}</p>
                 <div className="flex flex-wrap gap-1.5 mt-3">
-                  <Badge color={PRICE_COLOR[x.pricing]}>{x.pricing}</Badge>
+                  <Badge color={PRICE_COLOR[x.pricing]}>{pricingLabel(x.pricing, lang)}</Badge>
                   {x.iranFriendly && <Badge color="#4fd1a5">🇮🇷 {t('tools.iranFriendly')}</Badge>}
-                  {x.ai && <Badge color="#e0457b">AI</Badge>}
+                  {x.ai && <Badge color="#e0457b">{lang === 'fa' ? 'هوش مصنوعی' : 'AI'}</Badge>}
                 </div>
               </Card>
             </a>

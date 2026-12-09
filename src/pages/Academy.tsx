@@ -6,6 +6,7 @@ import { useT } from '@/i18n';
 import { ROLES, ROLE_BY_ID } from '@/data/roles';
 import { TOOL_BY_ID } from '@/data/tools';
 import { PIPELINE, ALL_STEPS } from '@/data/pipeline';
+import { roleText, toolDesc, pricingLabel } from '@/data/localize';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 import { Badge, Bar, Button, Card, PageHeader } from '@/components/ui';
@@ -14,12 +15,13 @@ import { Icon } from '@/components/icons';
 const phaseColor = (id: string) => PIPELINE.find((p) => p.id === id)!.color;
 
 function RoleDetail({ id }: { id: string }) {
-  const { t, p } = useT();
+  const { t, p, lang } = useT();
   const role = ROLE_BY_ID.get(id);
   const { learnedRoles, toggleLearned } = useSettings();
   const openAI = useUI((s) => s.openAI);
   if (!role) return <p>Not found. <Link to="/academy" className="text-gold">←</Link></p>;
   const learned = learnedRoles.includes(role.id);
+  const txt = roleText(role, lang);
   const steps = ALL_STEPS.filter((s) => s.roles.includes(role.id));
   return (
     <div className="space-y-6">
@@ -31,7 +33,7 @@ function RoleDetail({ id }: { id: string }) {
           <div className="flex-1 min-w-[240px]">
             <Badge color="#f5b942">{p(role.dept)}</Badge>
             <h1 className="font-display text-4xl font-semibold mt-2">{p(role.title)}</h1>
-            <p className="mt-3 text-fg/85 max-w-2xl leading-relaxed">{role.summary}</p>
+            <p className="mt-3 text-fg/85 max-w-2xl leading-relaxed">{txt.summary}</p>
             <div className="mt-3 flex flex-wrap gap-1.5 items-center">
               <span className="text-xs text-muted">{t('academy.phases')}:</span>
               {role.phases.map((ph) => <Badge key={ph} color={phaseColor(ph)}>{p(PIPELINE.find((x) => x.id === ph)!.title)}</Badge>)}
@@ -48,17 +50,17 @@ function RoleDetail({ id }: { id: string }) {
       <div className="grid md:grid-cols-2 gap-4">
         <Card className="p-5">
           <h2 className="font-semibold mb-3">{t('academy.responsibilities')}</h2>
-          <ul className="space-y-2 text-sm">{role.responsibilities.map((r) => <li key={r} className="flex gap-2"><span className="text-gold">▸</span>{r}</li>)}</ul>
+          <ul className="space-y-2 text-sm">{txt.responsibilities.map((r) => <li key={r} className="flex gap-2"><span className="text-gold">▸</span>{r}</li>)}</ul>
         </Card>
         <Card className="p-5">
           <h2 className="font-semibold mb-3">{t('academy.skills')}</h2>
-          <div className="flex flex-wrap gap-2">{role.skills.map((s) => <Badge key={s} color="#9b8afb" className="text-xs px-3 py-1">{s}</Badge>)}</div>
+          <div className="flex flex-wrap gap-2">{txt.skills.map((s) => <Badge key={s} color="#9b8afb" className="text-xs px-3 py-1">{s}</Badge>)}</div>
           <h2 className="font-semibold mt-5 mb-2">{t('academy.career')}</h2>
-          <p className="text-sm text-fg/85">{role.career}</p>
+          <p className="text-sm text-fg/85">{txt.career}</p>
         </Card>
         <Card className="p-5 md:col-span-2 border-gold/30">
           <h2 className="font-semibold mb-2 flex items-center gap-2 text-gold"><Dumbbell size={18} /> {t('academy.exercise')}</h2>
-          <p className="text-fg/90">{role.exercise}</p>
+          <p className="text-fg/90">{txt.exercise}</p>
         </Card>
         <Card className="p-5">
           <h2 className="font-semibold mb-3">{t('pipeline.tools')}</h2>
@@ -67,7 +69,7 @@ function RoleDetail({ id }: { id: string }) {
               const tool = TOOL_BY_ID.get(id)!;
               return (
                 <a key={id} href={tool.url} target="_blank" rel="noreferrer noopener" className="flex items-center gap-2 text-sm hover:text-gold">
-                  {tool.name} <span className="text-xs text-muted">— {tool.pricing}</span> <ExternalLink size={12} className="ms-auto text-muted" />
+                  {tool.name} <span className="text-xs text-muted">— {pricingLabel(tool.pricing, lang)} · {toolDesc(tool, lang)}</span> <ExternalLink size={12} className="ms-auto text-muted" />
                 </a>
               );
             })}
@@ -87,7 +89,7 @@ function RoleDetail({ id }: { id: string }) {
 }
 
 export function AcademyPage() {
-  const { t, p } = useT();
+  const { t, p, lang, num } = useT();
   const { roleId } = useParams();
   const learned = useSettings((s) => s.learnedRoles);
   const [q, setQ] = useState('');
@@ -96,7 +98,7 @@ export function AcademyPage() {
   const filtered = ROLES.filter((r) => (phase === 'all' || r.phases.includes(phase as never)) && `${r.title.en} ${r.title.fa} ${r.dept.en} ${r.summary}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
-      <PageHeader eyebrow={`${learned.length} / ${ROLES.length}`} title={t('academy.title')} sub={t('academy.sub')} />
+      <PageHeader eyebrow={`${num(learned.length)} / ${num(ROLES.length)}`} title={t('academy.title')} sub={t('academy.sub')} />
       <Bar value={learned.length / ROLES.length} className="mb-6 h-2" color="#4fd1a5" />
       <div className="flex flex-wrap gap-2 mb-5">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -119,7 +121,7 @@ export function AcademyPage() {
               </div>
               <div className="mt-4 font-display text-lg font-semibold">{p(r.title)}</div>
               <div className="text-xs text-muted">{p(r.dept)}</div>
-              <p className="mt-2 text-sm text-fg/75 line-clamp-3">{r.summary}</p>
+              <p className="mt-2 text-sm text-fg/75 line-clamp-3">{roleText(r, lang).summary}</p>
               <div className="mt-3 flex gap-1">{r.phases.map((ph) => <span key={ph} className="h-1 flex-1 rounded-full" style={{ background: phaseColor(ph) }} />)}</div>
             </Card>
           </Link>
